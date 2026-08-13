@@ -1,0 +1,43 @@
+{% extends "emails/base.html" %}
+
+{% block title %}Appointment Confirmation{% endblock %}
+
+{% block content %}
+    <h2>Appointment Confirmation</h2>
+    <p>Dear {{ patient_name }},</p>
+    
+    <p>Your appointment has been successfully booked. Please review your appointment details below:</p>
+
+    <table class="info-table">
+        <tr>
+            <th>Appointment Number</th>
+            <td>{{ appointment_number }}</td>
+        </tr>
+        <tr>
+            <th>Doctor</th>
+            <td>Dr. {{ doctor_name }}</td>
+        </tr>
+        <tr>
+            <th>Department</th>
+            <td>{{ department }}</td>
+        </tr>
+        <tr>
+            <th>Date</th>
+            <td>{{ appointment_date }}</td>
+        </tr>
+        <tr>
+            <th>Time</th>
+            <td>{{ appointment_time }}</td>
+        </tr>
+        <tr>
+            <th>Reason for Visit</th>
+            <td>{{ reason }}</td>
+        </tr>
+    </table>
+
+    <p style="margin-top: 20px; font-weight: bold; color: #0f766e;">
+        Please arrive 15 minutes before your scheduled appointment.
+    </p>
+
+    <p>Thank you for choosing {{ hospital_name }}.</p>
+{% endblock %}

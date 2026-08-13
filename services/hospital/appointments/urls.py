@@ -1,0 +1,25 @@
+from django.urls import include, path
+
+from rest_framework.routers import DefaultRouter
+
+from .views import AppointmentViewSet, ConsultationViewSet
+
+router = DefaultRouter()
+
+router.register(
+    "appointments",
+    AppointmentViewSet,
+    basename="appointment",
+)
+router.register(
+    "consultations",
+    ConsultationViewSet,
+    basename="consultation",
+)
+
+urlpatterns = [
+    path(
+        "",
+        include(router.urls),
+    ),
+]

@@ -1,0 +1,1165 @@
+{% extends "transcription/base.html" %}
+
+{% block title %}
+Clinical Document — DocAI
+{% endblock %}
+
+{% block topbar_title %}
+Clinical Document
+{% endblock %}
+
+{% block topbar_subtitle %}
+{% if doc.transcript.audio.uploaded_at %}
+{{ doc.transcript.audio.uploaded_at|date:"F j, Y" }}
+{% endif %}
+{% endblock %}
+
+{% block topbar_actions %}
+
+{% if doc.is_approved %}
+
+<span class="badge badge-success">
+
+    ✅ Approved
+
+</span>
+
+{% else %}
+
+<span class="badge badge-warning">
+
+    Pending Review
+
+</span>
+
+{% endif %}
+
+<a href="{% url 'dashboard' %}" class="btn btn-primary">
+
+    ← Back to Dashboard
+
+</a>
+
+{% endblock %}
+
+{% block extra_styles %}
+
+<style>
+
+.doc-layout{
+
+    display:grid;
+
+    grid-template-columns:1fr 340px;
+
+    gap:28px;
+
+    align-items:start;
+
+}
+
+.hero-card{
+
+    position:relative;
+
+    overflow:hidden;
+
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #06b6d4
+    );
+
+    border-radius:34px;
+
+    padding:38px;
+
+    color:white;
+
+    margin-bottom:28px;
+
+    box-shadow:
+        0 25px 60px rgba(37,99,235,0.22);
+
+}
+
+.hero-card::before{
+
+    content:'';
+
+    position:absolute;
+
+    width:320px;
+    height:320px;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,0.10);
+
+    top:-120px;
+    right:-120px;
+
+}
+
+.hero-content{
+
+    position:relative;
+    z-index:2;
+
+    display:flex;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+
+}
+
+.patient-title{
+
+    font-size:40px;
+
+    font-weight:800;
+
+    margin-bottom:12px;
+
+}
+
+.patient-subtitle{
+
+    font-size:15px;
+
+    line-height:1.8;
+
+    opacity:0.92;
+
+    max-width:680px;
+
+}
+
+.meta-pills{
+
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+
+    margin-top:22px;
+
+}
+
+.meta-pill{
+
+    background:rgba(255,255,255,0.12);
+
+    border:1px solid rgba(255,255,255,0.16);
+
+    backdrop-filter:blur(14px);
+
+    padding:10px 16px;
+
+    border-radius:999px;
+
+    font-size:13px;
+
+    font-weight:600;
+
+}
+
+.hero-actions{
+
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+
+    align-items:flex-start;
+
+}
+
+.hero-btn{
+
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+
+    padding:14px 22px;
+
+    border-radius:18px;
+
+    font-size:14px;
+    font-weight:700;
+
+    transition:0.25s ease;
+
+}
+
+.hero-btn-primary{
+
+    background:white;
+    color:#2563eb;
+
+}
+
+.hero-btn-secondary{
+
+    background:rgba(255,255,255,0.12);
+
+    border:1px solid rgba(255,255,255,0.18);
+
+    color:white;
+
+}
+
+.hero-btn:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.main-column{
+
+    display:flex;
+    flex-direction:column;
+    gap:24px;
+
+}
+
+.glass-card{
+
+    background:rgba(255,255,255,0.85);
+
+    backdrop-filter:blur(18px);
+
+    border-radius:30px;
+
+    padding:30px;
+
+    box-shadow:var(--shadow);
+
+    border:1px solid rgba(255,255,255,0.6);
+
+}
+
+.section-header{
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+
+    margin-bottom:24px;
+
+}
+
+.section-title{
+
+    font-size:22px;
+
+    font-weight:700;
+
+    color:var(--text);
+
+    display:flex;
+    align-items:center;
+    gap:12px;
+
+}
+
+.section-subtitle{
+
+    font-size:13px;
+
+    color:var(--muted);
+
+}
+
+.patient-input{
+
+    width:100%;
+
+    background:#f8fafc;
+
+    border:1px solid #e2e8f0;
+
+    border-radius:20px;
+
+    padding:16px 18px;
+
+    font-size:15px;
+
+    font-family:var(--font-body);
+
+    outline:none;
+
+    transition:0.25s ease;
+
+}
+
+.patient-input:focus{
+
+    border-color:#93c5fd;
+
+    box-shadow:0 0 0 4px rgba(37,99,235,0.08);
+
+}
+
+.sections-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:20px;
+
+}
+
+.section-full{
+
+    grid-column:1 / -1;
+
+}
+
+.note-card{
+
+    background:#f8fafc;
+
+    border:1px solid #e2e8f0;
+
+    border-radius:24px;
+
+    padding:22px;
+
+    transition:0.25s ease;
+
+}
+
+.note-card:hover{
+
+    border-color:#bfdbfe;
+
+}
+
+.note-label{
+
+    display:flex;
+    align-items:center;
+    gap:10px;
+
+    font-size:12px;
+
+    font-weight:700;
+
+    text-transform:uppercase;
+
+    letter-spacing:0.08em;
+
+    color:#2563eb;
+
+    margin-bottom:14px;
+
+}
+
+.note-dot{
+
+    width:8px;
+    height:8px;
+
+    border-radius:50%;
+
+}
+
+.dot-blue{ background:#2563eb; }
+.dot-cyan{ background:#06b6d4; }
+.dot-green{ background:#10b981; }
+.dot-orange{ background:#f59e0b; }
+.dot-red{ background:#ef4444; }
+.dot-purple{ background:#8b5cf6; }
+
+.note-textarea{
+
+    width:100%;
+
+    border:none;
+
+    background:transparent;
+
+    resize:none;
+
+    outline:none;
+
+    min-height:120px;
+
+    font-size:15px;
+
+    line-height:1.8;
+
+    color:var(--text);
+
+    font-family:var(--font-body);
+
+}
+
+.note-textarea::placeholder{
+
+    color:var(--muted);
+
+    font-style:italic;
+
+}
+
+.side-column{
+
+    display:flex;
+    flex-direction:column;
+    gap:24px;
+
+}
+
+.action-stack{
+
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+
+}
+
+.action-button{
+
+    width:100%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    gap:10px;
+
+    padding:16px 18px;
+
+    border:none;
+
+    border-radius:20px;
+
+    font-size:14px;
+
+    font-weight:700;
+
+    cursor:pointer;
+
+    transition:0.25s ease;
+
+}
+
+.action-primary{
+
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #06b6d4
+    );
+
+    color:white;
+
+    box-shadow:
+        0 12px 25px rgba(37,99,235,0.22);
+
+}
+
+.action-primary:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.action-success{
+
+    background:#10b981;
+
+    color:white;
+
+}
+
+.action-success:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.action-outline{
+
+    background:#f8fafc;
+
+    border:1px solid #e2e8f0;
+
+    color:var(--text);
+
+}
+
+.action-outline:hover{
+
+    background:white;
+
+    transform:translateY(-3px);
+
+}
+
+.meta-list{
+
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+
+}
+
+.meta-item{
+
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+
+    padding-bottom:14px;
+
+    border-bottom:1px solid #f1f5f9;
+
+}
+
+.meta-item:last-child{
+
+    border-bottom:none;
+    padding-bottom:0;
+
+}
+
+.meta-key{
+
+    color:var(--muted);
+
+    font-size:13px;
+
+}
+
+.meta-value{
+
+    color:var(--text);
+
+    font-size:13px;
+
+    font-weight:600;
+
+    text-align:right;
+
+    max-width:160px;
+
+}
+
+.raw-box{
+
+    background:#0f172a;
+
+    border-radius:24px;
+
+    padding:24px;
+
+    color:#cbd5e1;
+
+    font-size:13px;
+
+    line-height:1.9;
+
+    font-family:monospace;
+
+    overflow:auto;
+
+    max-height:320px;
+
+}
+
+.toggle-btn{
+
+    border:none;
+
+    background:none;
+
+    color:#2563eb;
+
+    font-weight:700;
+
+    cursor:pointer;
+
+    font-size:13px;
+
+}
+
+.entities{
+
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+
+}
+
+.entity-tag{
+
+    padding:8px 14px;
+
+    border-radius:999px;
+
+    background:rgba(37,99,235,0.08);
+
+    color:#2563eb;
+
+    font-size:12px;
+
+    font-weight:700;
+
+}
+
+@media(max-width:1100px){
+
+    .doc-layout{
+
+        grid-template-columns:1fr;
+
+    }
+
+}
+
+@media(max-width:800px){
+
+    .sections-grid{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .patient-title{
+
+        font-size:32px;
+
+    }
+
+    .hero-card{
+
+        padding:30px;
+
+    }
+
+}
+
+</style>
+
+{% endblock %}
+
+{% block content %}
+
+<form method="POST" id="doc-form">
+
+{% csrf_token %}
+
+<!-- HERO -->
+
+<div class="hero-card fade-up">
+
+    <div class="hero-content">
+
+        <div>
+
+            <div class="patient-title">
+
+                {{ doc.patient_name|default:"Unknown Patient" }}
+
+            </div>
+
+            <div class="patient-subtitle">
+
+                AI-generated clinical documentation powered by
+                speech recognition and medical NLP. Review,
+                edit, approve, and export professional
+                healthcare reports.
+
+            </div>
+
+            <div class="meta-pills">
+
+                <div class="meta-pill">
+                    📄 Clinical Report
+                </div>
+
+                <div class="meta-pill">
+                    🕒 {{ doc.created_at|date:"d M Y, H:i" }}
+                </div>
+
+                <div class="meta-pill">
+                    🩺 {{ doc.transcript.audio.doctor.get_full_name|default:doc.transcript.audio.doctor.username }}
+                </div>
+
+            </div>
+
+        </div>
+
+       <div class="hero-actions">
+
+    <a href="{% url 'export_pdf' doc.pk %}"
+       class="hero-btn hero-btn-primary">
+
+        📄 Export PDF
+
+    </a>
+
+</div>
+
+    </div>
+
+</div>
+
+<div class="doc-layout">
+
+    <!-- MAIN -->
+
+    <div class="main-column">
+
+        <!-- PATIENT -->
+
+        <div class="glass-card">
+
+            <div class="section-header">
+
+                <div>
+
+                    <div class="section-title">
+
+                        👤 Patient Information
+
+                    </div>
+
+                    <div class="section-subtitle">
+
+                        Editable patient identification details
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <input type="text"
+                   name="patient_name"
+                   class="patient-input"
+                   value="{{ doc.patient_name }}"
+                   placeholder="Enter patient name...">
+
+        </div>
+
+        <!-- NOTES -->
+
+        <div class="glass-card">
+
+            <div class="section-header">
+
+                <div>
+
+                    <div class="section-title">
+
+                        🩺 Clinical Notes
+
+                    </div>
+
+                    <div class="section-subtitle">
+
+                        AI-generated medical observations and documentation
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="sections-grid">
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-cyan"></span>
+
+                        Chief Complaint
+
+                    </div>
+
+                    <textarea name="chief_complaint"
+                              class="note-textarea"
+                              placeholder="Main reason for visit...">{{ doc.chief_complaint }}</textarea>
+
+                </div>
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-blue"></span>
+
+                        History of Present Illness
+
+                    </div>
+
+                    <textarea name="history"
+                              class="note-textarea"
+                              placeholder="Patient history...">{{ doc.history }}</textarea>
+
+                </div>
+
+                <div class="note-card section-full">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-purple"></span>
+
+                        Physical Examination
+
+                    </div>
+
+                    <textarea name="examination"
+                              class="note-textarea"
+                              placeholder="Examination findings...">{{ doc.examination }}</textarea>
+
+                </div>
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-red"></span>
+
+                        Diagnosis
+
+                    </div>
+
+                    <textarea name="diagnosis"
+                              class="note-textarea"
+                              placeholder="Diagnosis...">{{ doc.diagnosis }}</textarea>
+
+                </div>
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-orange"></span>
+
+                        Prescription
+
+                    </div>
+
+                    <textarea name="prescription"
+                              class="note-textarea"
+                              placeholder="Prescribed medications...">{{ doc.prescription }}</textarea>
+
+                </div>
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-green"></span>
+
+                        Treatment Plan
+
+                    </div>
+
+                    <textarea name="treatment_plan"
+                              class="note-textarea"
+                              placeholder="Treatment and management plan...">{{ doc.treatment_plan }}</textarea>
+
+                </div>
+
+                <div class="note-card">
+
+                    <div class="note-label">
+
+                        <span class="note-dot dot-purple"></span>
+
+                        Follow-Up Instructions
+
+                    </div>
+
+                    <textarea name="follow_up"
+                              class="note-textarea"
+                              placeholder="Follow-up instructions...">{{ doc.follow_up }}</textarea>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RAW TRANSCRIPT -->
+
+        <div class="glass-card">
+
+            <div class="section-header">
+
+                <div>
+
+                    <div class="section-title">
+
+                        🎤 Raw Whisper Transcript
+
+                    </div>
+
+                    <div class="section-subtitle">
+
+                        Original AI-generated speech-to-text output
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="toggle-btn"
+                        onclick="toggleRaw()">
+
+                    Toggle Transcript
+
+                </button>
+
+            </div>
+
+            <div id="rawBox" style="display:none;">
+
+                <div class="raw-box">
+
+                    {{ doc.transcript.raw_text|default:"No transcript available." }}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- SIDE -->
+
+    <div class="side-column">
+
+        <!-- ACTIONS -->
+
+        <div class="glass-card">
+
+            <div class="section-title"
+                 style="margin-bottom:20px;">
+
+                ⚡ Document Actions
+
+            </div>
+
+            <div class="action-stack">
+
+                <button type="submit"
+                        name="action"
+                        value="save"
+                        class="action-button action-primary">
+
+                    💾 Save Changes
+
+                </button>
+
+                {% if not doc.is_approved %}
+
+                <button type="submit"
+                        name="approve"
+                        value="1"
+                        class="action-button action-success"
+                        onclick="return confirm('Approve this document?')">
+
+                    ✅ Approve & Finalize
+
+                </button>
+
+                {% else %}
+
+                <div class="action-button action-success"
+                     style="cursor:default;opacity:0.8;">
+
+                    ✅ Approved
+
+                </div>
+
+                {% endif %}
+
+                <a href="{% url 'dashboard' %}"
+                   class="action-button action-outline">
+
+                    ← Back to Dashboard
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- META -->
+
+        <div class="glass-card">
+
+            <div class="section-title"
+                 style="margin-bottom:20px;">
+
+                📊 Document Metadata
+
+            </div>
+
+            <div class="meta-list">
+
+                <div class="meta-item">
+
+                    <div class="meta-key">
+                        Created
+                    </div>
+
+                    <div class="meta-value">
+                        {{ doc.created_at|date:"M d, Y H:i" }}
+                    </div>
+
+                </div>
+
+                <div class="meta-item">
+
+                    <div class="meta-key">
+                        Last Updated
+                    </div>
+
+                    <div class="meta-value">
+                        {{ doc.updated_at|timesince }} ago
+                    </div>
+
+                </div>
+
+                <div class="meta-item">
+
+                    <div class="meta-key">
+                        Doctor
+                    </div>
+
+                    <div class="meta-value">
+                        {{ doc.transcript.audio.doctor.get_full_name|default:doc.transcript.audio.doctor.username }}
+                    </div>
+
+                </div>
+
+                <div class="meta-item">
+
+                    <div class="meta-key">
+                        Audio File
+                    </div>
+
+                    <div class="meta-value">
+                        {{ doc.transcript.audio.audio_file.name|truncatechars:22 }}
+                    </div>
+
+                </div>
+
+                <div class="meta-item">
+
+                    <div class="meta-key">
+                        Status
+                    </div>
+
+                    <div class="meta-value">
+
+                        {% if doc.is_approved %}
+
+                        <span class="badge badge-success">
+                            Approved
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge badge-warning">
+                            Draft
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ENTITIES -->
+
+        <div class="glass-card">
+
+            <div class="section-title"
+                 style="margin-bottom:18px;">
+
+                🧠 NLP Entities
+
+            </div>
+
+            <div class="entities">
+
+                <div class="entity-tag">
+                    spaCy NLP
+                </div>
+
+                <div class="entity-tag">
+                    AI Detection
+                </div>
+
+                <div class="entity-tag">
+                    Clinical Notes
+                </div>
+
+                <div class="entity-tag">
+                    Medical Summary
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</form>
+
+{% endblock %}
+
+{% block extra_scripts %}
+
+<script>
+
+function toggleRaw(){
+
+    const box = document.getElementById("rawBox");
+
+    if(box.style.display === "none"){
+
+        box.style.display = "block";
+
+    }else{
+
+        box.style.display = "none";
+
+    }
+
+}
+
+document.querySelectorAll('.note-textarea').forEach(function(ta){
+
+    function resize(){
+
+        ta.style.height = 'auto';
+        ta.style.height = ta.scrollHeight + 'px';
+
+    }
+
+    ta.addEventListener('input', resize);
+
+    resize();
+
+});
+
+</script>
+
+{% endblock %}

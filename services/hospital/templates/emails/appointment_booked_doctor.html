@@ -1,0 +1,37 @@
+{% extends "emails/base.html" %}
+
+{% block title %}New Appointment Assigned{% endblock %}
+
+{% block content %}
+    <h2>New Appointment Assigned</h2>
+    <p>Dear Dr. {{ doctor_name }},</p>
+    
+    <p>A new patient appointment has been successfully assigned to your schedule.</p>
+
+    <table class="info-table">
+        <tr>
+            <th>Appointment Number</th>
+            <td>{{ appointment_number }}</td>
+        </tr>
+        <tr>
+            <th>Patient Name</th>
+            <td>{{ patient_name }}</td>
+        </tr>
+        <tr>
+            <th>Date</th>
+            <td>{{ appointment_date }}</td>
+        </tr>
+        <tr>
+            <th>Time</th>
+            <td>{{ appointment_time }}</td>
+        </tr>
+        <tr>
+            <th>Reason for Visit</th>
+            <td>{{ reason }}</td>
+        </tr>
+    </table>
+
+    <p style="margin-top: 20px;">
+        You can view full details in the doctor portal.
+    </p>
+{% endblock %}

@@ -1,0 +1,12 @@
+ALLOWED_SLOT_DURATIONS = (
+    10,
+    15,
+    20,
+    30,
+    45,
+    60,
+)
+
+MAX_EXPERIENCE = 60
+
+MAX_PATIENTS_PER_DAY = 100

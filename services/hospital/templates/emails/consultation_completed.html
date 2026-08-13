@@ -1,0 +1,20 @@
+{% extends "emails/base.html" %}
+
+{% block title %}Consultation Completed{% endblock %}
+
+{% block content %}
+    <h2>Consultation Completed</h2>
+    <p>Dear {{ patient_name }},</p>
+    
+    <p>Your consultation on <strong>{{ consultation_date }}</strong> with <strong>Dr. {{ doctor_name }}</strong> has been successfully completed.</p>
+
+    <p>Your medical record, including prescriptions and diagnosis notes, is now available in your patient portal.</p>
+
+    <div style="text-align: center; margin-top: 30px; margin-bottom: 30px;">
+        <a href="{{ portal_url }}" class="button">View in Patient Portal</a>
+    </div>
+
+    <p>If you have any questions or require further assistance, please do not hesitate to contact us.</p>
+    
+    <p>Wishing you the best of health,<br>{{ hospital_name }}</p>
+{% endblock %}

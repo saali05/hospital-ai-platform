@@ -1,0 +1,27 @@
+from django.shortcuts import render
+
+# Create your views here.
+from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
+
+from .models import Department
+from .serializers import DepartmentSerializer
+
+
+class DepartmentViewSet(viewsets.ModelViewSet):
+
+    queryset = Department.objects.all()
+
+    serializer_class = DepartmentSerializer
+
+    permission_classes = [IsAuthenticated]
+
+    search_fields = [
+        "name",
+        "code",
+    ]
+
+    ordering_fields = [
+        "name",
+        "consultation_fee",
+    ]

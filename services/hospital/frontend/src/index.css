@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Base reset ──────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Headings */
+  h1, h2, h3, h4, h5, h6 { @apply font-semibold text-slate-900 leading-tight tracking-tight; }
+
+  /* Links */
+  a { @apply transition-colors duration-200; }
+
+  /* Focus-visible for keyboard navigation */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-slate-50;
+  }
+
+  /* Remove default focus for mouse users */
+  :focus:not(:focus-visible) { @apply outline-none; }
+}
+
+/* ── Reusable component classes ──────────────────────────────── */
+@layer components {
+  /* Form inputs */
+  .input-base {
+    @apply w-full px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm
+           placeholder:text-slate-400 transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-slate-300;
+  }
+  .input-error {
+    @apply border-danger-300 focus:ring-danger-300;
+  }
+
+  /* Glassmorphism */
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-xl border border-white/20 shadow-soft;
+  }
+  .glass-card {
+    @apply bg-white/40 backdrop-blur-md border border-white/20 shadow-card;
+  }
+  
+  .glass-dark {
+    @apply bg-slate-950/40 backdrop-blur-xl border border-white/10;
+  }
+
+  /* Stat card gradient backgrounds */
+  .stat-card { @apply rounded-2xl p-5 border border-slate-100 bg-white shadow-soft hover:-translate-y-1 hover:shadow-card transition-all duration-300; }
+
+  /* Badge dot indicators */
+  .dot { @apply inline-block w-2 h-2 rounded-full; }
+}
+
+/* ── Custom scrollbars ───────────────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar            { width: 5px; height: 5px; }
+.custom-scrollbar::-webkit-scrollbar-track      { @apply bg-transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb      { @apply bg-slate-300 rounded-full; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover{ @apply bg-slate-400; }
+
+/* Global main-area scrollbar */
+main::-webkit-scrollbar            { width: 5px; }
+main::-webkit-scrollbar-track      { @apply bg-transparent; }
+main::-webkit-scrollbar-thumb      { @apply bg-slate-200 rounded-full; }
+main::-webkit-scrollbar-thumb:hover{ @apply bg-slate-300; }
+
+/* ── Animations ──────────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -468px 0; }
+  100% { background-position: 468px 0; }
+}
+
+/* Shimmer skeleton effect */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+/* ── Page-level transition ───────────────────────────────────── */
+.page-enter { @apply animate-fade-in; }
+
+/* ── Drag-and-drop zone ──────────────────────────────────────── */
+.drop-zone          { @apply border-2 border-dashed border-slate-200 rounded-2xl transition-all; }
+.drop-zone-active   { @apply border-primary-400 bg-primary-50; }
+.drop-zone-idle     { @apply bg-slate-50 hover:border-primary-300 hover:bg-primary-50/40; }
+
+/* ── Sidebar nav active glow ─────────────────────────────────── */
+.nav-active::before {
+  content: '';
+  position: absolute;
+  inset-y: 10%;
+  left: 0;
+  height: 80%;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  @apply bg-primary-500;
+}
