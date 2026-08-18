@@ -1,0 +1,295 @@
+{% extends "transcription/base.html" %}
+
+{% block title %}
+    Consultation — DocAI
+{% endblock %}
+
+
+{% block topbar_title %}
+    Medical Consultation
+{% endblock %}
+
+
+{% block topbar_subtitle %}
+    AI-assisted clinical documentation
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- ================================================== -->
+    <!-- CONSULTATION HEADER -->
+    <!-- ================================================== -->
+
+    <div class="row mb-4">
+
+        <div class="col-12">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+
+                            <h4 class="mb-1">
+                                Medical Consultation
+                            </h4>
+
+                            <p class="text-muted mb-0">
+                                Hospital Management System
+                                → DocAI
+                            </p>
+
+                        </div>
+
+                        <span class="badge bg-primary">
+                            Active Consultation
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- PATIENT / APPOINTMENT INFORMATION -->
+    <!-- ================================================== -->
+
+    <div class="row mb-4">
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h6 class="text-muted">
+                        Patient
+                    </h6>
+
+                    <h4>
+                        Patient #{{ consultation.hospital_patient_id }}
+                    </h4>
+
+                    <p class="mb-0 text-muted">
+                        Hospital Patient ID
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h6 class="text-muted">
+                        Appointment
+                    </h6>
+
+                    <h4>
+                        #{{ consultation.hospital_appointment_id }}
+                    </h4>
+
+                    <p class="mb-0 text-muted">
+                        Hospital Appointment ID
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h6 class="text-muted">
+                        Doctor
+                    </h6>
+
+                    <h4>
+                        Doctor #{{ consultation.hospital_doctor_id }}
+                    </h4>
+
+                    <p class="mb-0 text-muted">
+                        Assigned Doctor
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- AI CONSULTATION -->
+    <!-- ================================================== -->
+
+    <div class="row">
+
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+
+                    <h5 class="mb-0">
+                        AI Medical Transcription
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <p class="text-muted">
+
+                        Record or upload the
+                        doctor-patient conversation.
+                        DocAI will convert the audio
+                        into a medical transcription
+                        and generate structured clinical
+                        documentation.
+
+                    </p>
+
+
+                    <div class="d-flex gap-2">
+
+                        <a
+                            href="{% url 'upload_audio' %}?hospital_consultation={{ consultation.id }}"
+                            class="btn btn-primary"
+                        >
+
+                            🎙 Start AI Transcription
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================== -->
+        <!-- WORKFLOW -->
+        <!-- ================================================== -->
+
+        <div class="col-lg-4">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+
+                    <h5 class="mb-0">
+                        Consultation Workflow
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+
+                        <strong>
+                            1. Consultation
+                        </strong>
+
+                        <div class="text-muted small">
+                            Created in Hospital Management
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <strong>
+                            2. AI Transcription
+                        </strong>
+
+                        <div class="text-muted small">
+                            Convert consultation audio
+                            into text
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <strong>
+                            3. Clinical Documentation
+                        </strong>
+
+                        <div class="text-muted small">
+                            Generate structured medical
+                            information
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <strong>
+                            4. Doctor Review
+                        </strong>
+
+                        <div class="text-muted small">
+                            Doctor verifies AI-generated
+                            information
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <strong>
+                            5. Approval
+                        </strong>
+
+                        <div class="text-muted small">
+                            Approved information is sent
+                            back to the hospital system
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

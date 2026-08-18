@@ -103,6 +103,13 @@ audio{width:100%;margin-top:16px;border-radius:12px;}
             <!-- Regular form — works for both file upload and recording -->
             <form id="mainForm" method="POST" enctype="multipart/form-data" action="">
                 {% csrf_token %}
+                {% if hospital_consultation %}
+            <input
+                type="hidden"
+                name="hospital_consultation"
+                value="{{ hospital_consultation.id }}"
+                >
+                {% endif %}
 
                 {% if messages %}
                     {% for msg in messages %}

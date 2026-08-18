@@ -1,6 +1,7 @@
 import os
 import traceback
 import base64
+import datetime
 
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
@@ -13,12 +14,15 @@ from django.db.models import Count
 from django.utils import timezone
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
-import datetime
 
-from .models import AudioRecord, Transcript, ClinicalDocument, Transcription
+from .models import AudioRecord, Transcript, ClinicalDocument, Transcription, HospitalConsultation
 from .ai_pipeline import transcribe_audio, process_nlp, structure_clinical_document
 from .exports import generate_pdf
 
+from .hospital_service import (
+    HospitalService,
+    HospitalServiceError,
+)
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  ADMIN DASHBOARD
@@ -57,94 +61,455 @@ def dashboard(request):
 
 @login_required
 def upload_audio(request):
-    if request.method != 'POST':
-        return render(request, 'transcription/upload.html')
 
-    patient_name    = request.POST.get('patient_name', '').strip()
-    patient_age     = request.POST.get('patient_age', '').strip()
-    patient_gender  = request.POST.get('patient_gender', '').strip()
-    patient_contact = request.POST.get('patient_contact', '').strip()
+    # ============================================================
+    # HOSPITAL MANAGEMENT SYSTEM CONTEXT
+    # ============================================================
 
-    # ── Get audio file ────────────────────────────────────────────────────────
-    audio_file = request.FILES.get('audio_file')
+    # The consultation ID is passed from:
+    #
+    # /upload/?hospital_consultation=5
+    #
+    # For POST requests, it comes from the hidden form field.
 
-    # ── Fallback: base64 recorded audio ──────────────────────────────────────
+    hospital_consultation_id = (
+        request.POST.get("hospital_consultation")
+        or request.GET.get("hospital_consultation")
+    )
+
+    hospital_consultation = None
+
+    if hospital_consultation_id:
+
+        try:
+
+            hospital_consultation = (
+                HospitalConsultation.objects.get(
+                    pk=hospital_consultation_id
+                )
+            )
+
+        except (
+            HospitalConsultation.DoesNotExist,
+            ValueError,
+        ):
+
+            messages.error(
+                request,
+                "Hospital consultation could not be found."
+            )
+
+            return redirect("dashboard")
+
+        # --------------------------------------------------------
+        # SECURITY CHECK
+        # --------------------------------------------------------
+
+        session_doctor_id = request.session.get(
+            "hospital_doctor_id"
+        )
+
+        if (
+            session_doctor_id is None
+            or session_doctor_id
+            != hospital_consultation.hospital_doctor_id
+        ):
+
+            return HttpResponse(
+                "You are not authorized to access "
+                "this hospital consultation.",
+                status=403,
+            )
+
+    # ============================================================
+    # GET REQUEST
+    # ============================================================
+
+    if request.method != "POST":
+
+        return render(
+            request,
+            "transcription/upload.html",
+            {
+                "hospital_consultation":
+                    hospital_consultation,
+            },
+        )
+
+    # ============================================================
+    # PATIENT INFORMATION
+    # ============================================================
+
+    patient_name = request.POST.get(
+        "patient_name",
+        ""
+    ).strip()
+
+    patient_age = request.POST.get(
+        "patient_age",
+        ""
+    ).strip()
+
+    patient_gender = request.POST.get(
+        "patient_gender",
+        ""
+    ).strip()
+
+    patient_contact = request.POST.get(
+        "patient_contact",
+        ""
+    ).strip()
+
+    # ============================================================
+    # GET AUDIO FILE
+    # ============================================================
+
+    audio_file = request.FILES.get(
+        "audio_file"
+    )
+
+    # ============================================================
+    # FALLBACK: BASE64 RECORDED AUDIO
+    # ============================================================
+
     if not audio_file:
-        recorded_audio = request.POST.get('recorded_audio', '').strip()
-        if recorded_audio and ';base64,' in recorded_audio:
+
+        recorded_audio = request.POST.get(
+            "recorded_audio",
+            ""
+        ).strip()
+
+        if (
+            recorded_audio
+            and ";base64," in recorded_audio
+        ):
+
             try:
-                header, encoded = recorded_audio.split(';base64,', 1)
-                # Get extension from mime type
-                mime = header.replace('data:', '')
-                ext  = mime.split('/')[-1].split(';')[0]
-                if ext not in ['webm', 'ogg', 'wav', 'mp4', 'mp3']:
-                    ext = 'webm'
-                audio_bytes = base64.b64decode(encoded)
+
+                header, encoded = (
+                    recorded_audio.split(
+                        ";base64,",
+                        1,
+                    )
+                )
+
+                # Get extension from MIME type
+                mime = header.replace(
+                    "data:",
+                    ""
+                )
+
+                ext = (
+                    mime
+                    .split("/")[-1]
+                    .split(";")[0]
+                )
+
+                if ext not in [
+                    "webm",
+                    "ogg",
+                    "wav",
+                    "mp4",
+                    "mp3",
+                ]:
+
+                    ext = "webm"
+
+                audio_bytes = (
+                    base64.b64decode(
+                        encoded
+                    )
+                )
+
                 if len(audio_bytes) < 100:
-                    raise ValueError("Recording too small — likely empty")
-                audio_file = ContentFile(audio_bytes, name=f'recording.{ext}')
-                print(f"DEBUG: Decoded recording — {len(audio_bytes)} bytes, ext={ext}")
+
+                    raise ValueError(
+                        "Recording too small — "
+                        "likely empty"
+                    )
+
+                audio_file = ContentFile(
+                    audio_bytes,
+                    name=f"recording.{ext}",
+                )
+
+                print(
+                    "DEBUG: Decoded recording — "
+                    f"{len(audio_bytes)} bytes, "
+                    f"ext={ext}"
+                )
+
             except Exception as e:
-                print(f"DEBUG: Recording decode error — {e}")
-                messages.error(request, f'Recording decode failed: {e}')
-                return render(request, 'transcription/upload.html')
 
-    # ── Nothing received ──────────────────────────────────────────────────────
+                print(
+                    f"DEBUG: Recording decode error — {e}"
+                )
+
+                messages.error(
+                    request,
+                    f"Recording decode failed: {e}"
+                )
+
+                return render(
+                    request,
+                    "transcription/upload.html",
+                    {
+                        "hospital_consultation":
+                            hospital_consultation,
+                    },
+                )
+
+    # ============================================================
+    # NOTHING RECEIVED
+    # ============================================================
+
     if not audio_file:
-        messages.error(request, 'No audio file received. Please upload a file or record live audio.')
-        return render(request, 'transcription/upload.html')
 
-    print(f"DEBUG: audio_file name={getattr(audio_file, 'name', 'unknown')} size={getattr(audio_file, 'size', '?')}")
+        messages.error(
+            request,
+            "No audio file received. "
+            "Please upload a file or record live audio."
+        )
 
-    # ── Save AudioRecord ──────────────────────────────────────────────────────
+        return render(
+            request,
+            "transcription/upload.html",
+            {
+                "hospital_consultation":
+                    hospital_consultation,
+            },
+        )
+
+    print(
+        "DEBUG: audio_file "
+        f"name={getattr(audio_file, 'name', 'unknown')} "
+        f"size={getattr(audio_file, 'size', '?')}"
+    )
+
+    # ============================================================
+    # SAVE AUDIO RECORD
+    # ============================================================
+
     record = AudioRecord.objects.create(
         doctor=request.user,
         audio_file=audio_file,
     )
 
     try:
-        audio_path = record.audio_file.path
-        print(f"DEBUG: audio_path={audio_path}")
 
-        # Transcribe
-        raw_text = transcribe_audio(audio_path)
-        print(f"DEBUG: transcribed {len(raw_text)} segments")
+        audio_path = (
+            record.audio_file.path
+        )
 
-        # NLP
-        processed_text, entities = process_nlp(raw_text)
+        print(
+            f"DEBUG: audio_path={audio_path}"
+        )
 
-        # Save transcript
+        # ========================================================
+        # 1. SPEECH TO TEXT
+        # ========================================================
+
+        raw_text = transcribe_audio(
+            audio_path
+        )
+
+        print(
+            f"DEBUG: transcribed "
+            f"{len(raw_text)} segments"
+        )
+
+        # ========================================================
+        # 2. NLP PROCESSING
+        # ========================================================
+
+        processed_text, entities = (
+            process_nlp(raw_text)
+        )
+
+        # ========================================================
+        # 3. SAVE TRANSCRIPT
+        # ========================================================
+
         transcript = Transcript.objects.create(
             audio=record,
             raw_text=str(raw_text),
             processed_text=processed_text,
         )
 
-        # Structure clinical doc
-        print("========== LOADED UPDATED VIEWS.PY ==========")
-        print("CALLING structure_clinical_document(entities)")
-        sections = structure_clinical_document(entities)
-        print(f"DEBUG: sections keys={list(sections.keys())}")
+        # ========================================================
+        # 4. STRUCTURE CLINICAL DOCUMENT
+        # ========================================================
 
-        # Save clinical document
-        clinical_doc = ClinicalDocument.objects.create(
-            transcript=transcript,
-            patient_name=patient_name,
-            patient_age=patient_age,
-            patient_gender=patient_gender,
-            patient_contact=patient_contact,
-            **sections,
+        print(
+            "========== LOADED UPDATED VIEWS.PY =========="
         )
 
-        messages.success(request, 'Transcription complete! Review and edit the document below.')
-        return redirect('view_document', pk=clinical_doc.pk)
+        print(
+            "CALLING structure_clinical_document(entities)"
+        )
+
+        sections = (
+            structure_clinical_document(
+                entities
+            )
+        )
+
+        print(
+            "DEBUG: sections keys="
+            f"{list(sections.keys())}"
+        )
+
+        # ========================================================
+        # 5. SAVE CLINICAL DOCUMENT
+        # ========================================================
+
+        clinical_doc = (
+            ClinicalDocument.objects.create(
+                transcript=transcript,
+
+                patient_name=patient_name,
+
+                patient_age=patient_age,
+
+                patient_gender=patient_gender,
+
+                patient_contact=patient_contact,
+
+                **sections,
+            )
+        )
+
+        # ========================================================
+        # 6. CREATE / LINK TRANSCRIPTION
+        # ========================================================
+        #
+        # IMPORTANT:
+        #
+        # Your existing upload flow currently creates:
+        #
+        # AudioRecord
+        #      ↓
+        # Transcript
+        #      ↓
+        # ClinicalDocument
+        #
+        # The Hospital integration uses:
+        #
+        # HospitalConsultation
+        #      ↓
+        # Transcription
+        #
+        # Therefore we create a Transcription record here
+        # and associate it with the hospital consultation.
+        #
+        # ========================================================
+
+        transcription = Transcription.objects.create(
+
+            hospital_consultation=(
+                hospital_consultation
+            ),
+
+            audio_file=record.audio_file,
+
+            conversation_json=[],
+
+            chief_complaint=sections.get(
+                "chief_complaint",
+                "",
+            ),
+
+            present_illness=sections.get(
+                "present_illness",
+                "",
+            ),
+
+            diagnosis=sections.get(
+                "diagnosis",
+                "",
+            ),
+
+            prescription=sections.get(
+                "prescription",
+                "",
+            ),
+
+            treatment_plan=sections.get(
+                "treatment_plan",
+                "",
+            ),
+
+            follow_up=sections.get(
+                "follow_up",
+                "",
+            ),
+
+            vitals=sections.get(
+                "vitals",
+                "",
+            ),
+
+            past_medical_history=sections.get(
+                "history",
+                "",
+            ),
+
+            patient_name=patient_name,
+
+            patient_age=patient_age,
+
+            patient_gender=patient_gender,
+
+            patient_contact=patient_contact,
+        )
+
+        print(
+            "DEBUG: Transcription created "
+            f"ID={transcription.id}"
+        )
+
+        if hospital_consultation:
+
+            print(
+                "DEBUG: Linked to HospitalConsultation "
+                f"ID={hospital_consultation.id}"
+            )
+
+        # ========================================================
+        # 7. SUCCESS
+        # ========================================================
+
+        messages.success(
+            request,
+            "Transcription complete! "
+            "Review and edit the document below."
+        )
+
+        return redirect(
+            "view_document",
+            pk=clinical_doc.pk,
+        )
 
     except Exception as e:
-        traceback.print_exc()
-        record.delete()
-        messages.error(request, f'AI pipeline error: {str(e)}')
-        return render(request, 'transcription/upload.html')
 
+        traceback.print_exc()
+
+        # Delete AudioRecord if AI processing fails
+        record.delete()
+
+        messages.error(
+            request,
+            f"AI pipeline error: {str(e)}"
+        )
+
+        return render(
+            request,
+            "transcription/upload.html",
+            {
+                "hospital_consultation":
+                    hospital_consultation,
+            },
+        )
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  VIEW / EDIT CLINICAL DOCUMENT
@@ -152,28 +517,190 @@ def upload_audio(request):
 
 @login_required
 def view_document(request, pk):
+
     doc = get_object_or_404(
-        ClinicalDocument, pk=pk,
+        ClinicalDocument,
+        pk=pk,
         transcript__audio__doctor=request.user,
     )
 
-    if request.method == 'POST':
-        editable = ['patient_name', 'chief_complaint', 'history',
-                    'examination', 'diagnosis', 'prescription',
-                    'treatment_plan', 'follow_up']
+    # ============================================================
+    # APPROVE / EDIT CLINICAL DOCUMENT
+    # ============================================================
+
+    if request.method == "POST":
+
+        editable = [
+            "patient_name",
+            "chief_complaint",
+            "history",
+            "examination",
+            "diagnosis",
+            "prescription",
+            "treatment_plan",
+            "follow_up",
+        ]
+
+        # --------------------------------------------------------
+        # Update editable fields
+        # --------------------------------------------------------
+
         for field in editable:
-            setattr(doc, field, request.POST.get(field, ''))
 
-        if 'approve' in request.POST:
-            doc.is_approved = True
-            messages.success(request, 'Document approved and finalised.')
-        else:
-            messages.success(request, 'Changes saved successfully.')
+            setattr(
+                doc,
+                field,
+                request.POST.get(
+                    field,
+                    getattr(
+                        doc,
+                        field,
+                        "",
+                    ),
+                ),
+            )
 
+        # --------------------------------------------------------
+        # Normal save
+        # --------------------------------------------------------
+
+        if "approve" not in request.POST:
+
+            doc.save()
+
+            messages.success(
+                request,
+                "Changes saved successfully.",
+            )
+
+            return redirect(
+                "view_document",
+                pk=pk,
+            )
+
+        # ========================================================
+        # APPROVAL
+        # ========================================================
+
+        # Save doctor's final modifications first.
         doc.save()
-        return redirect('view_document', pk=pk)
 
-    return render(request, 'transcription/document.html', {'doc': doc})
+        # --------------------------------------------------------
+        # Check whether this document belongs to HMS
+        # --------------------------------------------------------
+
+        hospital_consultation = None
+
+        transcription = (
+            Transcription.objects
+            .filter(
+                hospital_consultation__isnull=False,
+                audio_file=doc.transcript.audio.audio_file,
+            )
+            .select_related(
+                "hospital_consultation",
+            )
+            .first()
+        )
+
+        if transcription:
+
+            hospital_consultation = (
+                transcription.hospital_consultation
+            )
+
+        # --------------------------------------------------------
+        # HMS consultation exists
+        # --------------------------------------------------------
+
+        if hospital_consultation:
+
+            try:
+
+                result = (
+                    HospitalService
+                    .send_approved_clinical_document(
+                        consultation=(
+                            hospital_consultation
+                        ),
+
+                        clinical_document=doc,
+                    )
+                )
+
+            except HospitalServiceError as exc:
+
+                messages.error(
+                    request,
+                    "Clinical document was saved, "
+                    "but it could not be sent to the "
+                    f"Hospital Management System: {exc}",
+                )
+
+                return redirect(
+                    "view_document",
+                    pk=pk,
+                )
+
+            # ----------------------------------------------------
+            # Mark approved only after HMS accepts it
+            # ----------------------------------------------------
+
+            doc.is_approved = True
+
+            doc.save(
+                update_fields=[
+                    "is_approved",
+                    "updated_at",
+                ]
+            )
+
+            messages.success(
+                request,
+                "Clinical document approved and "
+                "successfully sent to the "
+                "Hospital Management System.",
+            )
+
+            return redirect(
+                "view_document",
+                pk=pk,
+            )
+
+        # ========================================================
+        # NORMAL DOCAI CONSULTATION
+        # ========================================================
+
+        doc.is_approved = True
+
+        doc.save(
+            update_fields=[
+                "is_approved",
+                "updated_at",
+            ]
+        )
+
+        messages.success(
+            request,
+            "Document approved and finalised.",
+        )
+
+        return redirect(
+            "view_document",
+            pk=pk,
+        )
+
+    # ============================================================
+    # DISPLAY DOCUMENT
+    # ============================================================
+
+    return render(
+        request,
+        "transcription/document.html",
+        {
+            "doc": doc,
+        },
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -292,3 +819,43 @@ def edit_transcription(request, pk):
         messages.success(request, 'Transcription updated successfully!')
         return redirect('transcription_detail', pk=pk)
     return render(request, 'transcription/edit.html', {'t': t})
+
+@login_required
+def hospital_consultation(
+    request,
+    pk,
+):
+
+    consultation = get_object_or_404(
+        HospitalConsultation,
+        pk=pk,
+    )
+
+    # --------------------------------------------------------
+    # Security check
+    # --------------------------------------------------------
+
+    session_doctor_id = request.session.get(
+        "hospital_doctor_id"
+    )
+
+    if (
+        session_doctor_id is None
+        or session_doctor_id
+        != consultation.hospital_doctor_id
+    ):
+
+        from django.http import HttpResponseForbidden
+
+        return HttpResponseForbidden(
+            "You are not authorized to access "
+            "this consultation."
+        )
+
+    return render(
+        request,
+        "transcription/hospital_consultation.html",
+        {
+            "consultation": consultation,
+        },
+    )
