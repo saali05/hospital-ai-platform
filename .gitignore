@@ -2,15 +2,35 @@
 __pycache__/
 *.py[cod]
 *.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 venv/
 .venv/
 env/
+ENV/
 
-# Environment variables
+# Environment variables (keep template tracked)
 .env
 .env.*
+!.env.example
+
+# Node.js / Frontend dependencies & builds
+node_modules/
+dist/
+build/
+.next/
+.vite/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Django
 *.sqlite3
@@ -30,12 +50,3 @@ Thumbs.db
 
 # Logs
 *.log
-
-# Python cache
-.pytest_cache/
-.mypy_cache/
-
-# Build
-build/
-dist/
-*.egg-info/

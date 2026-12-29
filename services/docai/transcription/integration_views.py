@@ -22,6 +22,10 @@ from .models import (
 from .integration_auth import (
     HospitalAPIKeyAuthentication,
 )
+from .hospital_service import (
+    HospitalService,
+    HospitalServiceError,
+)
 
 
 class CreateHospitalConsultationAPIView(APIView):
@@ -414,6 +418,63 @@ class ApproveHospitalConsultationAPIView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
+        clinical_data = request.data.get("clinical_data", {})
+        transcription = consultation.transcription
+
+        if clinical_data:
+            if "chief_complaint" in clinical_data:
+                transcription.chief_complaint = clinical_data["chief_complaint"]
+            if "present_illness" in clinical_data:
+                transcription.present_illness = clinical_data["present_illness"]
+            if "diagnosis" in clinical_data:
+                transcription.diagnosis = clinical_data["diagnosis"]
+            if "prescription" in clinical_data:
+                transcription.prescription = clinical_data["prescription"]
+            if "treatment_plan" in clinical_data:
+                transcription.treatment_plan = clinical_data["treatment_plan"]
+            if "follow_up" in clinical_data:
+                transcription.follow_up = clinical_data["follow_up"]
+            if "vitals" in clinical_data:
+                transcription.vitals = clinical_data["vitals"]
+            if "history" in clinical_data or "past_medical_history" in clinical_data:
+                transcription.past_medical_history = clinical_data.get("history", clinical_data.get("past_medical_history", ""))
+            transcription.save()
+
+        class ClinicalDocWrapper:
+            def __init__(self, t, c_data):
+                self.id = t.id
+                self.patient_name = t.patient_name
+                self.patient_age = t.patient_age
+                self.patient_gender = t.patient_gender
+                self.patient_contact = t.patient_contact
+                self.chief_complaint = t.chief_complaint
+                self.present_illness = t.present_illness
+                self.history = t.past_medical_history
+                self.examination = c_data.get("examination", "")
+                self.diagnosis = t.diagnosis
+                self.prescription = t.prescription
+                self.treatment_plan = t.treatment_plan
+                self.follow_up = t.follow_up
+                self.vitals = t.vitals
+                self.lab_tests = c_data.get("lab_tests", "")
+                self.updated_at = timezone.now()
+
+        doc_obj = ClinicalDocWrapper(transcription, clinical_data)
+
+        try:
+            hms_result = HospitalService.send_approved_clinical_document(
+                consultation=consultation,
+                clinical_document=doc_obj,
+            )
+        except HospitalServiceError as exc:
+            return Response(
+                {
+                    "detail": "Hospital Management System synchronization failed.",
+                    "error": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
         consultation.status = "APPROVED"
         consultation.approved_at = timezone.now()
 
@@ -427,13 +488,9 @@ class ApproveHospitalConsultationAPIView(APIView):
 
         return Response(
             {
-                "consultation_id":
-                    consultation.id,
-
-                "status":
-                    consultation.status,
-
-                "approved_at":
-                    consultation.approved_at,
+                "consultation_id": consultation.id,
+                "status": consultation.status,
+                "approved_at": consultation.approved_at,
+                "hms_result": hms_result,
             }
-        )
+        )

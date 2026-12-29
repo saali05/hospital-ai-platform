@@ -11,6 +11,7 @@ from .integration_views import (
     HospitalConsultationDetailAPIView,
     ApproveHospitalConsultationAPIView,
 )
+from .hospital_launch import hospital_launch
 
 
 urlpatterns = [
@@ -49,6 +50,16 @@ urlpatterns = [
     'api/hospital/consultations/<int:pk>/approve/',
     ApproveHospitalConsultationAPIView.as_view(),
     name='hospital_consultation_approve',
+),
+    path(
+    "hospital/launch/",
+    hospital_launch,
+    name="hospital_launch",
+),
+    path(
+    "hospital/consultation/<int:pk>/",
+    views.hospital_consultation,
+    name="hospital_consultation",
 ),
 
 ]

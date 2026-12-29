@@ -20,6 +20,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 ##implement Hoapital Management System (HMS) 
 HOSPITAL_API_KEY = os.environ.get("HOSPITAL_API_KEY", "")
 
+HOSPITAL_API_BASE_URL = os.getenv(
+    "HOSPITAL_API_BASE_URL",
+    "http://127.0.0.1:8000",
+)
+
+HOSPITAL_DOCAI_SHARED_SECRET = os.getenv(
+    "HOSPITAL_DOCAI_SHARED_SECRET"
+)
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 

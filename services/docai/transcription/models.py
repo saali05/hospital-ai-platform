@@ -57,6 +57,12 @@ class ClinicalDocument(models.Model):
     present_illness = models.TextField(blank=True)
     vitals = models.TextField(blank=True)
 
+    lab_tests = models.TextField(
+    blank=True,
+    default="",
+)
+
+
     def __str__(self):
         return f"ClinicalDoc #{self.pk} — {self.patient_name}"
 
@@ -64,6 +70,14 @@ class ClinicalDocument(models.Model):
 # ── New Transcription model (used by upload & transcribe flow) ────────────────
 
 class Transcription(models.Model):
+    hospital_consultation = models.OneToOneField(
+        "HospitalConsultation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transcription",
+    )
+
     audio_file           = models.FileField(upload_to='audio/')
     created_at           = models.DateTimeField(auto_now_add=True)
 
@@ -105,14 +119,6 @@ class HospitalConsultation(models.Model):
     hospital_appointment_id = models.PositiveIntegerField(unique=True)
     hospital_patient_id = models.PositiveIntegerField()
     hospital_doctor_id = models.PositiveIntegerField()
-
-    transcription = models.OneToOneField(
-        Transcription,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="hospital_consultation",
-    )
 
     status = models.CharField(
         max_length=30,
